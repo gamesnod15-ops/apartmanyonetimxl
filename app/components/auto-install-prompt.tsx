@@ -8,7 +8,24 @@ type PromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-const DISMISS_KEY = "apartmanyonetim:install-dismissed";
+const SEEN_KEY = "apartmanyonetim:install-dismissed";
+
+/** The prompt is offered once per device. Without storage it is not offered at all. */
+function alreadySeen() {
+  try {
+    return localStorage.getItem(SEEN_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
+function markSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, "1");
+  } catch {
+    // Storage is blocked; alreadySeen() keeps the prompt closed.
+  }
+}
 
 function isStandalone() {
   if (typeof window === "undefined") return false;
@@ -34,11 +51,14 @@ export function AutoInstallPrompt() {
 
   useEffect(() => {
     if (isStandalone()) return;
-    if (sessionStorage.getItem(DISMISS_KEY)) return;
+    if (alreadySeen()) return;
 
     const schedule = (event: PromptEvent | null) => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => {
+        // The browser can fire the install event again, and another tab may have shown the prompt.
+        if (alreadySeen()) return;
+        markSeen();
         setPromptEvent(event);
         setShowHint(!event);
         setOpen(true);
@@ -57,7 +77,7 @@ export function AutoInstallPrompt() {
     const onInstalled = () => {
       setOpen(false);
       setPromptEvent(null);
-      sessionStorage.setItem(DISMISS_KEY, "installed");
+      markSeen();
     };
 
     window.addEventListener("apartman:installable", onInstallable);
@@ -72,10 +92,7 @@ export function AutoInstallPrompt() {
 
   if (!open) return null;
 
-  const dismiss = () => {
-    sessionStorage.setItem(DISMISS_KEY, "1");
-    setOpen(false);
-  };
+  const dismiss = () => setOpen(false);
 
   const install = async () => {
     if (!promptEvent) {
