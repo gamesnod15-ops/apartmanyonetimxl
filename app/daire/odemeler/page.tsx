@@ -4,10 +4,7 @@ import { useState } from "react";
 import {
   CheckCircle2,
   CreditCard,
-  Download,
-  Lock,
   Receipt,
-  ShieldCheck,
   Wallet,
 } from "lucide-react";
 import { useStore } from "@/app/lib/store";
@@ -16,10 +13,10 @@ import {
   Button,
   Card,
   EmptyState,
-  Input,
   Label,
   Modal,
   Segmented,
+  Select,
   cn,
 } from "@/app/components/ui";
 import {
@@ -30,16 +27,14 @@ import {
 
 type Filter = "all" | "unpaid" | "paid";
 
+const METHODS = ["Havale / EFT", "Nakit", "Diğer"];
+
 export default function DairePaymentsPage() {
-  const { data, user, payPayment } = useStore();
+  const { data, user, reportPayment } = useStore();
   const [filter, setFilter] = useState<Filter>("all");
   const [payId, setPayId] = useState<string | null>(null);
-  const [cardName, setCardName] = useState("");
-  const [cardNumber, setCardNumber] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [cvv, setCvv] = useState("");
-  const [processing, setProcessing] = useState(false);
-  const [paid, setPaid] = useState(false);
+  const [method, setMethod] = useState<string>(METHODS[0]);
+  const [reported, setReported] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!user) return null;
@@ -50,6 +45,7 @@ export default function DairePaymentsPage() {
     .sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime());
   const unpaid = payments.filter((payment) => payment.status !== "paid");
   const paidPayments = payments.filter((payment) => payment.status === "paid");
+  const nextUnpaid = unpaid.filter((payment) => !payment.reportedAt).at(-1);
   const unpaidTotal = unpaid.reduce((sum, payment) => sum + payment.amount, 0);
   const paidTotal = paidPayments.reduce((sum, payment) => sum + payment.amount, 0);
 
@@ -64,37 +60,21 @@ export default function DairePaymentsPage() {
 
   const closeModal = () => {
     setPayId(null);
-    setCardName("");
-    setCardNumber("");
-    setExpiry("");
-    setCvv("");
-    setProcessing(false);
-    setPaid(false);
+    setMethod(METHODS[0]);
+    setReported(false);
     setError(null);
   };
 
-  const submitPayment = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitReport = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selected) return;
-    const digits = cardNumber.replace(/\s/g, "");
-    if (digits.length !== 16) {
-      setError("Kart numarası 16 haneli olmalıdır.");
-      return;
-    }
-    if (!/^\d{2}\/\d{2}$/.test(expiry)) {
-      setError("Son kullanma tarihini AA/YY formatında girin.");
-      return;
-    }
-    if (cvv.length !== 3) {
-      setError("CVV kodu 3 haneli olmalıdır.");
+    const result = await reportPayment(selected.id, method);
+    if (!result.ok) {
+      setError(result.error ?? "Bildirim gönderilemedi.");
       return;
     }
     setError(null);
-    setProcessing(true);
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    payPayment(selected.id);
-    setProcessing(false);
-    setPaid(true);
+    setReported(true);
   };
 
   const filters: Array<{ value: Filter; label: string; count: number }> = [
@@ -112,19 +92,19 @@ export default function DairePaymentsPage() {
         <p className="mt-1 text-[13.5px] text-emerald-100">
           {unpaid.length} bekleyen ödeme · Toplam ödenen {currency(paidTotal)}
         </p>
-        {unpaid.length > 0 ? (
+        {nextUnpaid ? (
           <Button
-            onClick={() => setPayId(unpaid[0].id)}
+            onClick={() => setPayId(nextUnpaid.id)}
             className="mt-4 bg-white text-emerald-700 hover:bg-emerald-50"
             size="sm"
           >
             <CreditCard className="h-4 w-4" />
-            En Yakın Ödemeyi Yap
+            Ödeme Bildir
           </Button>
         ) : (
           <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[13.5px] font-semibold ring-1 ring-white/20">
             <CheckCircle2 className="h-4 w-4" />
-            Tüm ödemeleriniz tamamlandı
+            {unpaid.length > 0 ? "Bildiriminiz yönetim onayında" : "Tüm ödemeleriniz tamamlandı"}
           </div>
         )}
       </section>
@@ -175,7 +155,7 @@ export default function DairePaymentsPage() {
                         {payment.period} Aidatı
                       </p>
                       <p className="mt-0.5 text-[13.5px] text-slate-500">
-                        Son ödeme: {formatDate(payment.dueDate)} · {payment.invoiceNo}
+                        Son ödeme: {formatDate(payment.dueDate)}
                       </p>
                       {payment.paidAt ? (
                         <p className="text-[12.5px] text-emerald-600">
@@ -197,13 +177,10 @@ export default function DairePaymentsPage() {
                 <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
                   <span className="flex items-center gap-1.5 text-[12.5px] text-slate-400">
                     <Receipt className="h-3.5 w-3.5" />
-                    e-Arşiv fatura
+                    {payment.invoiceNo}
                   </span>
-                  {payment.status === "paid" ? (
-                    <Button variant="soft" size="sm">
-                      <Download className="h-3.5 w-3.5" />
-                      Makbuz
-                    </Button>
+                  {payment.status === "paid" ? null : payment.reportedAt ? (
+                    <span className="text-[13.5px] font-semibold text-blue-600">Onay bekliyor</span>
                   ) : (
                     <Button
                       variant={payment.status === "overdue" ? "red" : "blue"}
@@ -211,7 +188,7 @@ export default function DairePaymentsPage() {
                       onClick={() => setPayId(payment.id)}
                     >
                       <CreditCard className="h-3.5 w-3.5" />
-                      Öde
+                      Ödeme Bildir
                     </Button>
                   )}
                 </div>
@@ -222,145 +199,51 @@ export default function DairePaymentsPage() {
       )}
 
       <Modal
-        open={Boolean(selected) && !paid}
+        open={Boolean(selected)}
         onClose={closeModal}
-        title="Güvenli Ödeme"
+        title={reported ? "Bildiriminiz Alındı" : "Ödeme Bildir"}
         description={
-          selected
-            ? `${selected.period} aidatı · ${currency(selected.amount)}`
-            : undefined
+          selected ? `${selected.period} aidatı · ${currency(selected.amount)}` : undefined
         }
       >
-        {selected ? (
-          <form onSubmit={submitPayment} className="space-y-4">
-            <div className="rounded-[20px] bg-[#1c2230] p-4 text-white">
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-medium uppercase tracking-wider text-blue-100">
-                  Apartman Yönetim
-                </span>
-                <CreditCard className="h-4 w-4 text-blue-100" />
-              </div>
-              <p className="mt-4 font-mono text-[18px] tracking-widest">
-                {cardNumber
-                  ? cardNumber.padEnd(19, "•")
-                  : "•••• •••• •••• ••••"}
-              </p>
-              <div className="mt-3 flex items-center justify-between text-[12.5px] text-blue-100">
-                <span>{cardName || "KART SAHİBİ"}</span>
-                <span>{expiry || "AA/YY"}</span>
-              </div>
-            </div>
-
+        {reported ? (
+          <div className="flex flex-col items-center gap-3 py-4 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
+              <CheckCircle2 className="h-8 w-8" />
+            </span>
+            <p className="text-[16px] text-slate-600">
+              Yönetim ödemenizi kontrol edip onayladığında aidat &quot;Ödendi&quot; olarak görünecek.
+            </p>
+            <Button variant="blue" className="mt-2 w-full" onClick={closeModal}>
+              Tamam
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={submitReport} className="space-y-4">
+            <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-[14px] text-slate-600 ring-1 ring-slate-100">
+              Bu ekrandan para çekilmez. Aidatı yönetime ödedikten sonra buradan haber verin.
+            </p>
             <div>
-              <Label htmlFor="cardName">Kart Üzerindeki İsim</Label>
-              <Input
-                id="cardName"
-                value={cardName}
-                onChange={(event) => setCardName(event.target.value)}
-                placeholder="Ad Soyad"
-                required
-              />
+              <Label htmlFor="method">Nasıl ödediniz?</Label>
+              <Select id="method" value={method} onChange={(event) => setMethod(event.target.value)}>
+                {METHODS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </Select>
             </div>
-
-            <div>
-              <Label htmlFor="cardNumber">Kart Numarası</Label>
-              <Input
-                id="cardNumber"
-                inputMode="numeric"
-                value={cardNumber}
-                onChange={(event) => {
-                  const digits = event.target.value
-                    .replace(/\D/g, "")
-                    .slice(0, 16)
-                    .replace(/(\d{4})(?=\d)/g, "$1 ");
-                  setCardNumber(digits);
-                }}
-                placeholder="0000 0000 0000 0000"
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="expiry">Son Kullanma</Label>
-                <Input
-                  id="expiry"
-                  inputMode="numeric"
-                  value={expiry}
-                  onChange={(event) => {
-                    const digits = event.target.value.replace(/\D/g, "").slice(0, 4);
-                    setExpiry(
-                      digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits
-                    );
-                  }}
-                  placeholder="AA/YY"
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="cvv">CVV</Label>
-                <Input
-                  id="cvv"
-                  inputMode="numeric"
-                  type="password"
-                  value={cvv}
-                  onChange={(event) =>
-                    setCvv(event.target.value.replace(/\D/g, "").slice(0, 3))
-                  }
-                  placeholder="123"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-[12.5px] font-medium text-emerald-700 ring-1 ring-emerald-100">
-              <Lock className="h-3.5 w-3.5" />
-              256-bit SSL ile şifrelenmiş sanal POS demo ortamı
-            </div>
-
             {error ? (
               <p className="rounded-xl bg-red-50 px-3 py-2.5 text-[14px] font-medium text-red-600 ring-1 ring-red-100">
                 {error}
               </p>
             ) : null}
-
-            <Button type="submit" variant="blue" className="w-full" disabled={processing}>
-              {processing ? (
-                <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                  İşleniyor…
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="h-4 w-4" />
-                  {currency(selected.amount)} Öde
-                </>
-              )}
+            <Button type="submit" variant="blue" className="w-full">
+              <CheckCircle2 className="h-4 w-4" />
+              Ödediğimi Bildir
             </Button>
           </form>
-        ) : null}
-      </Modal>
-
-      <Modal
-        open={paid}
-        onClose={closeModal}
-        title="Ödeme Başarılı"
-        description="Aidat ödemeniz başarıyla tamamlandı."
-      >
-        <div className="flex flex-col items-center gap-3 py-4 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
-            <CheckCircle2 className="h-8 w-8" />
-          </span>
-          <p className="text-[16px] font-semibold text-slate-800">
-            {selected ? `${selected.period} aidatı ödendi` : "Ödeme tamamlandı"}
-          </p>
-          <p className="text-[13.5px] text-slate-500">
-            Makbuzunuz e-Arşiv fatura olarak hesabınıza tanımlandı.
-          </p>
-          <Button variant="blue" className="mt-2 w-full" onClick={closeModal}>
-            Tamam
-          </Button>
-        </div>
+        )}
       </Modal>
     </div>
   );

@@ -48,10 +48,10 @@ export default function DaireTicketsPage() {
   const selected = myTickets.find((ticket) => ticket.id === selectedId) ?? null;
   const rights = remainingRights(apartment);
 
-  const sendMessage = () => {
+  const sendMessage = async () => {
     if (!selected || !message.trim()) return;
-    addTicketMessage(selected.id, message);
-    setMessage("");
+    const result = await addTicketMessage(selected.id, message);
+    if (result.ok) setMessage("");
   };
 
   const filters: Array<{ value: Filter; label: string; count: number }> = [

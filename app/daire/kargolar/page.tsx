@@ -103,10 +103,10 @@ export default function DairePackagesPage() {
     setSuccess(false);
   };
 
-  const confirm = (event: React.FormEvent<HTMLFormElement>) => {
+  const confirm = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selected) return;
-    const result = deliverPackage(selected.id, code);
+    const result = await deliverPackage(selected.id, code);
     if (!result.ok) {
       setError(result.error ?? "Teslim onaylanamadı.");
       return;

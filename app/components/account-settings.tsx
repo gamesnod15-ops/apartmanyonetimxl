@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Check, Mail, Phone, Settings, UserRound } from "lucide-react";
 import { Button, Card, Input, Label } from "./ui";
 import { useStore } from "@/app/lib/store";
+import { PasswordSettings } from "./password-settings";
 
 export function AccountSettings() {
   const { user, updateProfile } = useStore();
@@ -15,11 +16,11 @@ export function AccountSettings() {
 
   if (!user) return null;
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setSaved(false);
-    const result = updateProfile({ name, email, phone });
+    const result = await updateProfile({ name, email, phone });
     if (!result.ok) {
       setError(result.error ?? "Profil güncellenemedi.");
       return;
@@ -126,6 +127,8 @@ export function AccountSettings() {
           </Button>
         </form>
       </Card>
+
+      <PasswordSettings />
     </div>
   );
 }

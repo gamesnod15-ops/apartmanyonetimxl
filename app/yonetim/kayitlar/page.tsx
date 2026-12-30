@@ -78,7 +78,7 @@ export default function AdminRegistrationsPage() {
     setError(null);
   };
 
-  const decide = (action: "approve" | "reject") => {
+  const decide = async (action: "approve" | "reject") => {
     if (!selected) return;
     if (action === "reject" && reviewNote.trim().length < 3) {
       setError("Reddetme nedeni en az 3 karakter olmalı.");
@@ -86,8 +86,8 @@ export default function AdminRegistrationsPage() {
     }
     const result =
       action === "approve"
-        ? approveRegistration(selected.id, reviewNote)
-        : rejectRegistration(selected.id, reviewNote);
+        ? await approveRegistration(selected.id, reviewNote)
+        : await rejectRegistration(selected.id, reviewNote);
     if (!result.ok) {
       setError(result.error ?? "İşlem tamamlanamadı.");
       return;

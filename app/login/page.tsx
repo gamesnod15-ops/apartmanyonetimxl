@@ -19,32 +19,19 @@ import { cn } from "@/app/components/ui";
 
 type Tone = "resident" | "admin";
 
-const demoAccounts: Record<Tone, { email: string; password: string; name: string }> = {
-  resident: {
-    email: "ahmet@apartman.com",
-    password: "1234",
-    name: "Ahmet Yılmaz · A-12",
-  },
-  admin: {
-    email: "yonetim@apartman.com",
-    password: "1234",
-    name: "Mehmet Demir · Site Yöneticisi",
-  },
-};
-
 const features = [
   { icon: Wrench, label: "Fotoğraflı arıza kaydı ve canlı takip" },
-  { icon: Wallet, label: "Online aidat ödeme ve borç görünümü" },
+  { icon: Wallet, label: "Aidat takibi ve ödeme bildirimi" },
   { icon: Package, label: "Kargo teslim takibi ve teslim kodu" },
   { icon: BarChart3, label: "Anketler, toplantılar ve duyurular" },
 ];
 
 export default function LoginPage() {
-  const { login, user, hydrated } = useStore();
+  const { login, user, hydrated, loadError, needsSetup } = useStore();
   const router = useRouter();
   const [tone, setTone] = useState<Tone>("resident");
-  const [email, setEmail] = useState(demoAccounts.resident.email);
-  const [password, setPassword] = useState(demoAccounts.resident.password);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -56,16 +43,14 @@ export default function LoginPage() {
 
   const selectTone = (next: Tone) => {
     setTone(next);
-    setEmail(demoAccounts[next].email);
-    setPassword(demoAccounts[next].password);
     setError(null);
   };
 
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
-    const result = login(email, password);
+    const result = await login(email, password);
     if (!result.ok || !result.user) {
       setError(result.error ?? "Giriş yapılamadı.");
       setSubmitting(false);
@@ -122,11 +107,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <div className="relative flex items-center gap-4 text-[13.5px] text-white/60">
-          <span>20 daire · 2 blok</span>
-          <span className="h-1 w-1 rounded-full bg-white/40" />
-          <span>Veriler demo amaçlıdır</span>
-        </div>
+        <p className="relative text-[13.5px] text-white/60">Şifrenizi unuttuysanız yönetimden yeni şifre isteyin.</p>
       </section>
 
       <section className="flex min-h-dvh items-center justify-center px-5 py-10 lg:min-h-0">
@@ -183,18 +164,6 @@ export default function LoginPage() {
             onSubmit={onSubmit}
             className="mt-4 rounded-[22px] bg-white p-5 shadow-soft"
           >
-            <div className="mb-4 rounded-2xl bg-slate-900/[0.04] px-4 py-3">
-              <p className="text-[13.5px] font-semibold uppercase tracking-wide text-slate-400">
-                Demo hesap
-              </p>
-              <p className="mt-1 text-[16px] font-semibold text-slate-800">
-                {demoAccounts[tone].name}
-              </p>
-              <p className="text-[13.5px] text-slate-500">
-                {demoAccounts[tone].email} · şifre 1234
-              </p>
-            </div>
-
             <label className="mb-1.5 block text-[14px] font-semibold text-slate-600">
               E-posta
             </label>
@@ -232,9 +201,9 @@ export default function LoginPage() {
               </button>
             </div>
 
-            {error ? (
+            {error ?? loadError ? (
               <p className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-[14px] font-medium text-red-600 ring-1 ring-red-100">
-                {error}
+                {error ?? loadError}
               </p>
             ) : null}
 
@@ -247,6 +216,15 @@ export default function LoginPage() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
+
+          {needsSetup ? (
+            <Link
+              href="/kurulum"
+              className="mt-3 block rounded-[22px] bg-white p-4 text-[16px] font-bold text-blue-600 shadow-soft"
+            >
+              İlk yönetici hesabını oluştur
+            </Link>
+          ) : null}
 
           {!isAdmin ? (
             <Link
@@ -267,9 +245,6 @@ export default function LoginPage() {
             </Link>
           ) : null}
 
-          <p className="mt-4 text-center text-[13.5px] leading-5 text-slate-400">
-            Teknik ekip demo hesabı: teknik@apartman.com · 1234
-          </p>
         </div>
       </section>
     </div>

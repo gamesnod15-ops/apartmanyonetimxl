@@ -75,13 +75,13 @@ export default function AdminPackagesPage() {
     setCopied(false);
   };
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!courier.trim()) {
       setError("Kargo firması zorunlu.");
       return;
     }
-    const result = addPackage({ apartmentId, courier, description });
+    const result = await addPackage({ apartmentId, courier, description });
     if (!result.ok || !result.id) {
       setError(result.error ?? "Kargo kaydı oluşturulamadı.");
       return;
@@ -90,10 +90,10 @@ export default function AdminPackagesPage() {
     setCreatedId(result.id);
   };
 
-  const submitDeliver = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitDeliver = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!deliverOpen) return;
-    const result = deliverPackage(deliverOpen, deliverCode);
+    const result = await deliverPackage(deliverOpen, deliverCode);
     if (!result.ok) {
       setDeliverError(result.error ?? "Kargo teslim edilemedi.");
       return;

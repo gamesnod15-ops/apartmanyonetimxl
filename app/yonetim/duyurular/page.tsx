@@ -32,12 +32,13 @@ const categories: AnnouncementCategory[] = [
 
 export default function AdminAnnouncementsPage() {
   const { data, createAnnouncement } = useStore();
+  const allBlocks = Array.from(new Set(data.apartments.map((item) => item.block)));
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<AnnouncementCategory>("genel");
   const [important, setImportant] = useState(false);
-  const [blocks, setBlocks] = useState<string[]>(["A", "B"]);
+  const [blocks, setBlocks] = useState<string[]>(allBlocks);
   const [error, setError] = useState<string | null>(null);
 
   const announcements = [...data.announcements].sort(
@@ -49,11 +50,11 @@ export default function AdminAnnouncementsPage() {
     setBody("");
     setCategory("genel");
     setImportant(false);
-    setBlocks(["A", "B"]);
+    setBlocks(allBlocks);
     setError(null);
   };
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (title.trim().length < 5) {
       setError("Duyuru başlığı en az 5 karakter olmalı.");
@@ -67,7 +68,11 @@ export default function AdminAnnouncementsPage() {
       setError("En az bir blok seçmelisiniz.");
       return;
     }
-    createAnnouncement({ title, body, category, important, blocks });
+    const result = await createAnnouncement({ title, body, category, important, blocks });
+    if (!result.ok) {
+      setError(result.error ?? "Kaydedilemedi.");
+      return;
+    }
     reset();
     setOpen(false);
   };
@@ -196,7 +201,7 @@ export default function AdminAnnouncementsPage() {
             <div>
               <Label>Hedef Bloklar</Label>
               <div className="flex gap-2">
-                {["A", "B"].map((block) => {
+                {allBlocks.map((block) => {
                   const active = blocks.includes(block);
                   return (
                     <button

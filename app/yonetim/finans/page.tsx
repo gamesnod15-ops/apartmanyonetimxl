@@ -39,7 +39,7 @@ type Tab = "apartments" | "payments";
 type PaymentFilter = "all" | PaymentStatus;
 
 export default function AdminFinancePage() {
-  const { data, addPayment, sendPaymentReminder } = useStore();
+  const { data, addPayment, confirmPayment, sendPaymentReminder } = useStore();
   const [tab, setTab] = useState<Tab>("apartments");
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
   const [query, setQuery] = useState("");
@@ -56,8 +56,10 @@ export default function AdminFinancePage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [reminded, setReminded] = useState<string[]>([]);
 
+  const confirming = data.payments.find((payment) => payment.id === confirmId) ?? null;
   const collection = collectionStats(data.payments);
   const payments = [...data.payments].sort(
     (a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime()
@@ -91,9 +93,9 @@ export default function AdminFinancePage() {
     setSuccess(false);
   };
 
-  const submitDebt = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitDebt = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = addPayment({
+    const result = await addPayment({
       apartmentId: debtApartment,
       period,
       amount: Number(amount),
@@ -276,9 +278,9 @@ export default function AdminFinancePage() {
                         size="sm"
                         className="flex-1"
                         disabled={debt <= 0 || isReminded}
-                        onClick={() => {
-                          sendPaymentReminder(apartment.id);
-                          setReminded((prev) => [...prev, apartment.id]);
+                        onClick={async () => {
+                          const result = await sendPaymentReminder(apartment.id);
+                          if (result.ok) setReminded((prev) => [...prev, apartment.id]);
                         }}
                       >
                         {isReminded ? (
@@ -371,6 +373,23 @@ export default function AdminFinancePage() {
                         {payment.invoiceNo} · Son ödeme {formatDate(payment.dueDate)}
                         {payment.paidAt ? ` · Ödendi ${formatDate(payment.paidAt)}` : ""}
                       </p>
+                      {payment.status !== "paid" ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {payment.reportedAt ? (
+                            <Badge className="bg-blue-50 text-blue-700 ring-blue-200">
+                              Ödeme bildirildi · {payment.method}
+                            </Badge>
+                          ) : null}
+                          <Button
+                            variant={payment.reportedAt ? "blue" : "outline"}
+                            size="sm"
+                            onClick={() => setConfirmId(payment.id)}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Ödendi İşaretle
+                          </Button>
+                        </div>
+                      ) : null}
                     </div>
                     <div className="text-right">
                       <p className="text-[14px] font-bold text-slate-900">
@@ -388,6 +407,33 @@ export default function AdminFinancePage() {
           )}
         </>
       )}
+
+      <Modal
+        open={Boolean(confirming)}
+        onClose={() => setConfirmId(null)}
+        title="Ödemeyi Onayla"
+        description={
+          confirming
+            ? `${confirming.apartmentId} · ${confirming.period} · ${currency(confirming.amount)}`
+            : undefined
+        }
+      >
+        <p className="text-[16px] text-slate-600">
+          Tutarın hesabınıza geçtiğini kontrol edin. Onaylanan ödeme geri alınamaz.
+        </p>
+        <Button
+          variant="blue"
+          className="mt-4 w-full"
+          onClick={async () => {
+            if (!confirming) return;
+            const result = await confirmPayment(confirming.id);
+            if (result.ok) setConfirmId(null);
+          }}
+        >
+          <CheckCircle2 className="h-4 w-4" />
+          Ödendi İşaretle
+        </Button>
+      </Modal>
 
       <Modal
         open={debtOpen}

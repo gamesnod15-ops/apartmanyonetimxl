@@ -35,7 +35,7 @@ import {
   visibleNotifications,
 } from "@/app/lib/selectors";
 import type { Role } from "@/app/lib/types";
-import { Avatar, cn } from "./ui";
+import { Avatar, Button, cn } from "./ui";
 
 interface NavItem {
   href: string;
@@ -121,7 +121,7 @@ export function AppShell({
   role: Role;
   children: ReactNode;
 }) {
-  const { user, hydrated, logout, data, markNotificationRead, markAllNotificationsRead } =
+  const { user, hydrated, loadError, reload, logout, data, markNotificationRead, markAllNotificationsRead } =
     useStore();
   const router = useRouter();
   const pathname = usePathname();
@@ -162,8 +162,19 @@ export function AppShell({
     return (
       <div className="flex min-h-dvh items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
-          <p className="text-[14px] font-medium text-slate-500">Yükleniyor…</p>
+          {loadError ? (
+            <>
+              <p className="max-w-xs text-center text-[16px] text-slate-600">{loadError}</p>
+              <Button variant="blue" onClick={reload}>
+                Tekrar Dene
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="h-10 w-10 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
+              <p className="text-[14px] font-medium text-slate-500">Yükleniyor…</p>
+            </>
+          )}
         </div>
       </div>
     );
@@ -437,8 +448,7 @@ export function AppShell({
                           type="button"
                           onClick={() => {
                             setProfileOpen(false);
-                            logout();
-                            router.replace("/login");
+                            void logout();
                           }}
                           className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[14px] font-semibold text-red-600 transition hover:bg-red-50"
                         >
@@ -562,9 +572,8 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => {
-                  logout();
+                  void logout();
                   setMenuOpen(false);
-                  router.replace("/login");
                 }}
                 className="flex w-full items-center justify-between rounded-xl bg-red-50 px-4 py-3 text-[16px] font-semibold text-red-600 transition hover:bg-red-100"
               >

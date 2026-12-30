@@ -183,9 +183,7 @@ export function visibleNotifications(data: AppData, user: User) {
   return data.notifications
     .filter(
       (notification) =>
-        notification.audience === "all" ||
-        notification.audience === user.role ||
-        notification.userId === user.id
+        notification.audience === "all" || notification.audience === user.role
     )
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 }
