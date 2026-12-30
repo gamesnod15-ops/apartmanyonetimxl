@@ -60,7 +60,7 @@ export default function AdminCalendarPage() {
     setError(null);
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!date || !time) {
       setError("Tarih ve saat zorunlu.");
@@ -80,7 +80,7 @@ export default function AdminCalendarPage() {
       }
       end = endDate.toISOString();
     }
-    const result = addCalendarEvent({
+    const result = await addCalendarEvent({
       title,
       start: start.toISOString(),
       end,

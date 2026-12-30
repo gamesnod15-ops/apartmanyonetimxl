@@ -166,7 +166,7 @@ function NewTicketWizard() {
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!room || !service) return;
     const problem = validateDetails();
     if (problem) {
@@ -174,7 +174,7 @@ function NewTicketWizard() {
       goTo(2);
       return;
     }
-    const result = createTicket({
+    const result = await createTicket({
       title,
       description,
       category: service.category,

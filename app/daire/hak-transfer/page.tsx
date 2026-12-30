@@ -50,14 +50,14 @@ export default function RightsTransferPage() {
     )
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSuccess(false);
     if (!targetId) {
       setError("Hak devretmek istediğiniz daireyi seçin.");
       return;
     }
-    const result = transferRights({
+    const result = await transferRights({
       toApartmentId: targetId,
       count,
       note,
@@ -220,7 +220,7 @@ export default function RightsTransferPage() {
             <ul className="space-y-2.5 text-[13.5px] leading-5 text-slate-500">
               <li className="flex gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500" />
-                Her dairenin aylık tanımlı ücretsiz arıza hakkı bulunur.
+                Her dairenin tanımlı ücretsiz arıza hakkı bulunur.
               </li>
               <li className="flex gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500" />

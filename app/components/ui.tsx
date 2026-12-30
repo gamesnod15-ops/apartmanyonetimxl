@@ -8,6 +8,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
 import { initials } from "@/app/lib/selectors";
 
@@ -211,7 +212,9 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  // Rendered on <body>: the animated page wrapper would otherwise become the containing block
+  // for `fixed`, and the dialog would open off screen on long pages.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <button
         type="button"
@@ -240,7 +243,8 @@ export function Modal({
         {children}
         {footer ? <div className="mt-5">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

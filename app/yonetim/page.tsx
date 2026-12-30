@@ -409,9 +409,9 @@ export default function AdminDashboard() {
                       variant={isReminded ? "soft" : "danger"}
                       size="sm"
                       disabled={isReminded}
-                      onClick={() => {
-                        sendPaymentReminder(item.apartmentId);
-                        setReminded((prev) => [...prev, item.apartmentId]);
+                      onClick={async () => {
+                        const result = await sendPaymentReminder(item.apartmentId);
+                        if (result.ok) setReminded((prev) => [...prev, item.apartmentId]);
                       }}
                     >
                       {isReminded ? (

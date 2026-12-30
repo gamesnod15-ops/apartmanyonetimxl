@@ -52,7 +52,7 @@ export default function AdminMeetingsPage() {
     setError(null);
   };
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (title.trim().length < 5) {
       setError("Toplantı başlığı en az 5 karakter olmalı.");
@@ -67,12 +67,16 @@ export default function AdminMeetingsPage() {
       setError("En az bir gündem maddesi girin.");
       return;
     }
-    createMeeting({
+    const result = await createMeeting({
       title,
       date: new Date(date).toISOString(),
       location,
       agenda: cleanAgenda,
     });
+    if (!result.ok) {
+      setError(result.error ?? "Kaydedilemedi.");
+      return;
+    }
     reset();
     setOpen(false);
   };

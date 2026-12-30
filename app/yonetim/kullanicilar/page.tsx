@@ -37,7 +37,7 @@ type Tab = "map" | "residents";
 type PriorityChoice = "medium" | "high";
 
 export default function AdminUsersPage() {
-  const { data, createApartment, addResident, updateRights, createTicket } = useStore();
+  const { data, createApartment, addResident, resetPassword, updateRights, createTicket } = useStore();
   const [tab, setTab] = useState<Tab>("map");
   const [query, setQuery] = useState("");
   const [apartmentOpen, setApartmentOpen] = useState(false);
@@ -57,6 +57,9 @@ export default function AdminUsersPage() {
   const [residentError, setResidentError] = useState<string | null>(null);
   const [residentSuccess, setResidentSuccess] = useState(false);
   const [createdName, setCreatedName] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [resetTarget, setResetTarget] = useState<{ id: string; name: string } | null>(null);
+  const [resetResult, setResetResult] = useState<string | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [serviceKey, setServiceKey] = useState<string | null>(null);
@@ -145,9 +148,9 @@ export default function AdminUsersPage() {
     resetDetailForm();
   };
 
-  const submitTicket = () => {
+  const submitTicket = async () => {
     if (!selected || !selectedService || !selectedRoom) return;
-    const result = createTicket({
+    const result = await createTicket({
       apartmentId: selected.id,
       title: `${selectedService.label} arızası · ${selectedRoom.label}`,
       description: `${selected.id} dairesinde ${selectedRoom.label.toLocaleLowerCase(
@@ -183,9 +186,9 @@ export default function AdminUsersPage() {
     setResidentSuccess(false);
   };
 
-  const submitApartment = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitApartment = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = createApartment({
+    const result = await createApartment({
       block,
       no,
       ownerName,
@@ -200,13 +203,13 @@ export default function AdminUsersPage() {
     setApartmentOpen(false);
   };
 
-  const submitResident = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitResident = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!name.trim() || !email.trim()) {
       setResidentError("Ad ve e-posta zorunlu.");
       return;
     }
-    const result = addResident({ name, email, phone, apartmentId });
+    const result = await addResident({ name, email, phone, apartmentId });
     if (!result.ok) {
       setResidentError(result.error ?? "Sakin eklenemedi.");
       return;
@@ -214,6 +217,7 @@ export default function AdminUsersPage() {
     setResidentError(null);
     setResidentSuccess(true);
     setCreatedName(name.trim());
+    setTemporaryPassword(result.password ?? "");
     setName("");
     setEmail("");
     setPhone("");
@@ -467,9 +471,21 @@ export default function AdminUsersPage() {
                   {user.phone || "Telefon yok"}
                 </p>
               </div>
-              <Badge className="shrink-0 bg-red-50 text-red-700 ring-red-200">
-                {user.apartmentId ?? "—"}
-              </Badge>
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                <Badge className="bg-red-50 text-red-700 ring-red-200">
+                  {user.apartmentId ?? "—"}
+                </Badge>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetResult(null);
+                    setResetTarget({ id: user.id, name: user.name });
+                  }}
+                  className="text-[13.5px] font-semibold text-blue-600 hover:text-blue-700"
+                >
+                  Şifre sıfırla
+                </button>
+              </div>
             </Card>
           ))}
         </div>
@@ -796,13 +812,47 @@ export default function AdminUsersPage() {
       </Modal>
 
       <Modal
+        open={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title={resetResult ? "Şifre Sıfırlandı" : "Şifreyi Sıfırla"}
+        description={
+          resetResult
+            ? "Geçici şifreyi sakine iletin; bu pencere kapanınca tekrar gösterilmez."
+            : `${resetTarget?.name ?? ""} için yeni bir geçici şifre oluşturulur ve açık oturumları kapatılır.`
+        }
+      >
+        {resetResult ? (
+          <div className="space-y-4">
+            <p className="select-all rounded-2xl bg-slate-50 px-4 py-5 text-center font-mono text-xl font-bold text-slate-900 ring-1 ring-slate-100">
+              {resetResult}
+            </p>
+            <Button variant="blue" className="w-full" onClick={() => setResetTarget(null)}>
+              Kapat
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="blue"
+            className="w-full"
+            onClick={async () => {
+              if (!resetTarget) return;
+              const result = await resetPassword(resetTarget.id);
+              if (result.ok) setResetResult(result.password ?? "");
+            }}
+          >
+            Yeni Şifre Oluştur
+          </Button>
+        )}
+      </Modal>
+
+      <Modal
         open={residentOpen}
         onClose={() => setResidentOpen(false)}
         title={residentSuccess ? "Sakin Eklendi" : "Yeni Sakin"}
         description={
           residentSuccess
-            ? "Sakinin geçici şifresi 1234 olarak oluşturuldu."
-            : "Sakin hesabı oluşturun; giriş şifresi 1234 olacaktır."
+            ? "Geçici şifreyi sakine iletin; bu pencere kapanınca tekrar gösterilmez."
+            : "Sakin hesabı oluşturun; sistem geçici bir giriş şifresi verecek."
         }
       >
         {residentSuccess ? (
@@ -815,7 +865,7 @@ export default function AdminUsersPage() {
                 {createdName} eklendi
               </p>
               <p className="text-[13.5px] text-emerald-700">
-                Giriş şifresi: <span className="font-mono font-bold">1234</span>
+                Giriş şifresi: <span className="select-all font-mono font-bold">{temporaryPassword}</span>
               </p>
             </div>
             <div className="flex gap-2">

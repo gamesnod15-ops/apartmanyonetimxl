@@ -25,7 +25,6 @@ export interface User {
   name: string;
   role: Role;
   email: string;
-  password: string;
   phone: string;
   apartmentId?: string;
   title?: string;
@@ -72,6 +71,8 @@ export interface Payment {
   period: string;
   amount: number;
   dueDate: string;
+  /** The resident said they paid; the management has not confirmed it yet. */
+  reportedAt?: string;
   paidAt?: string;
   status: PaymentStatus;
   method?: string;
@@ -160,7 +161,6 @@ export interface RegistrationRequest {
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   note?: string;
-  password: string;
   status: RegistrationStatus;
   submittedAt: string;
   reviewedAt?: string;
@@ -175,7 +175,6 @@ export interface AppNotification {
   at: string;
   read: boolean;
   audience: "all" | "admin" | "resident";
-  userId?: string;
 }
 
 export interface Transfer {

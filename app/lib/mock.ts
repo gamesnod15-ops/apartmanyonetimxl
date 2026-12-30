@@ -1,7 +1,6 @@
 import type {
   Announcement,
   Apartment,
-  AppData,
   AppNotification,
   BuildingEvent,
   Meeting,
@@ -84,7 +83,7 @@ const apartments: Apartment[] = Array.from({ length: 20 }).map((_, index) => {
   };
 });
 
-const users: User[] = [
+const users: Array<User & { password: string }> = [
   {
     id: "u-res-ahmet",
     name: "Ahmet Yılmaz",
@@ -483,7 +482,7 @@ const meetings: Meeting[] = [
   },
 ];
 
-const notifications: AppNotification[] = [
+const notifications: Array<AppNotification & { userId?: string }> = [
   {
     id: "n-1",
     title: "Arıza kaydınız güncellendi",
@@ -634,7 +633,7 @@ const calendarEvents: BuildingEvent[] = [
   },
 ];
 
-const registrations: RegistrationRequest[] = [
+const registrations: Array<RegistrationRequest & { password: string }> = [
   {
     id: "reg-1",
     block: "B",
@@ -685,7 +684,8 @@ const registrations: RegistrationRequest[] = [
   },
 ];
 
-export function createSeedData(): AppData {
+/** Sample records for local development. See scripts/seed-demo.ts. */
+export function createSeedData() {
   return {
     apartments,
     users,

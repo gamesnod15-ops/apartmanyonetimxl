@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { Badge, Button, Input, Label, Textarea, cn } from "@/app/components/ui";
+import { Button, Input, Label, Textarea, cn } from "@/app/components/ui";
 import { useStore } from "@/app/lib/store";
 
 const steps = [
@@ -34,7 +34,7 @@ const steps = [
 ];
 
 export default function RegisterPage() {
-  const { data, user, hydrated, registerResident } = useStore();
+  const { user, hydrated, registerResident } = useStore();
   const router = useRouter();
 
   const [step, setStep] = useState(1);
@@ -63,7 +63,6 @@ export default function RegisterPage() {
   }, [hydrated, user, router]);
 
   const apartmentId = `${block.trim().toLocaleUpperCase("tr-TR")}-${no.trim()}`;
-  const existingApartment = data.apartments.some((item) => item.id === apartmentId);
 
   const validateStep = () => {
     if (step === 1) {
@@ -79,14 +78,14 @@ export default function RegisterPage() {
       }
     }
     if (step === 3) {
-      if (password.length < 4) return "Şifre en az 4 karakter olmalı.";
+      if (password.length < 8) return "Şifre en az 8 karakter olmalı.";
       if (password !== confirm) return "Şifreler eşleşmiyor.";
       if (!consent) return "Bilgilerin paylaşılması için onay verin.";
     }
     return null;
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationError = validateStep();
     if (validationError) {
@@ -100,7 +99,7 @@ export default function RegisterPage() {
     }
 
     setSubmitting(true);
-    const result = registerResident({
+    const result = await registerResident({
       block,
       no,
       ownerName,
@@ -261,15 +260,6 @@ export default function RegisterPage() {
                     <p className="text-[14px] font-semibold text-blue-800">
                       {apartmentId} · {block.trim().toLocaleUpperCase("tr-TR")} Blok
                     </p>
-                    <Badge
-                      className={
-                        existingApartment
-                          ? "bg-amber-50 text-amber-700 ring-amber-200"
-                          : "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                      }
-                    >
-                      {existingApartment ? "Kayıtlı daire" : "Yeni daire"}
-                    </Badge>
                   </div>
                 ) : null}
 
@@ -419,7 +409,7 @@ export default function RegisterPage() {
                       type="password"
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
-                      placeholder="En az 4 karakter"
+                      placeholder="En az 8 karakter"
                       autoComplete="new-password"
                     />
                   </div>

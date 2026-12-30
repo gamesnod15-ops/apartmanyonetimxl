@@ -60,6 +60,12 @@ export default function AdminTicketsPage() {
     "Dış Servis Ekibi",
   ];
 
+  const sendMessage = async () => {
+    if (!selected || !message.trim()) return;
+    const result = await addTicketMessage(selected.id, message);
+    if (result.ok) setMessage("");
+  };
+
   const filters: Array<{ value: Filter; label: string; count: number }> = [
     { value: "all", label: "Tümü", count: tickets.length },
     {
@@ -335,10 +341,7 @@ export default function AdminTicketsPage() {
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      if (message.trim()) {
-                        addTicketMessage(selected.id, message);
-                        setMessage("");
-                      }
+                      void sendMessage();
                     }
                   }}
                 />
@@ -346,11 +349,7 @@ export default function AdminTicketsPage() {
                   variant="blue"
                   size="icon"
                   aria-label="Gönder"
-                  onClick={() => {
-                    if (!message.trim()) return;
-                    addTicketMessage(selected.id, message);
-                    setMessage("");
-                  }}
+                  onClick={sendMessage}
                 >
                   <Send className="h-4 w-4" />
                 </Button>

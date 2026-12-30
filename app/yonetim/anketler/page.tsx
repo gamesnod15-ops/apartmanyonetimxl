@@ -46,7 +46,7 @@ export default function AdminPollsPage() {
     setError(null);
   };
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (question.trim().length < 5) {
       setError("Soru en az 5 karakter olmalı.");
@@ -57,7 +57,11 @@ export default function AdminPollsPage() {
       setError("En az 2 seçenek girmelisiniz.");
       return;
     }
-    createPoll({ question, description, options: clean, endsAt });
+    const result = await createPoll({ question, description, options: clean, endsAt: new Date(`${endsAt}T23:59:59`).toISOString() });
+    if (!result.ok) {
+      setError(result.error ?? "Kaydedilemedi.");
+      return;
+    }
     reset();
     setOpen(false);
   };

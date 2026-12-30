@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Apartman Yönetim
 
-## Getting Started
+Aidat, arıza, kargo, duyuru, anket ve toplantı takibi için Next.js PWA. Veriler PostgreSQL'de tutulur.
 
-First, run the development server:
+## Ortam değişkenleri
+
+| Ad | Açıklama |
+| --- | --- |
+| `DATABASE_URL` veya `POSTGRES_URL` | PostgreSQL bağlantısı. Vercel'de Neon ya da Supabase bağlandığında otomatik eklenir. |
+| `SETUP_CODE` | İlk yönetici hesabını açmak için gereken gizli kod. |
+
+Tablolar uygulama ilk açıldığında kendiliğinden oluşur. Ardından `/kurulum` sayfasından ilk yönetici hesabı açılır. Yönetici oluşunca bu sayfa kapanır.
+
+## Yerelde çalıştırma
 
 ```bash
+npm install
+export DATABASE_URL=postgres://postgres@localhost:5432/apartman
+npm run db:seed   # isteğe bağlı: örnek veriler (yalnızca yerel ve boş veritabanında çalışır)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Örnek hesaplar: `ahmet@apartman.com` ve `yonetim@apartman.com`, şifre `1234`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Yapı
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `app/api`: oturum, veri okuma ve işlem uçları
+- `app/lib/server/actions.ts`: tüm işlemler ve yetki kontrolleri
+- `app/lib/server/state.ts`: kullanıcının görebileceği veriler
+- `app/lib/server/schema.ts`: veritabanı tabloları
+- `app/lib/store.tsx`: arayüzün kullandığı istemci tarafı
